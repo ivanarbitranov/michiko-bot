@@ -1,7 +1,8 @@
 import { createWebhookHandler, type Env } from './bot';
+import { handleProdamus } from './prodamus';
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
 
     // Health check — удобно в браузере проверить что воркер жив.
@@ -27,6 +28,11 @@ export default {
       });
       const j = await r.json();
       return new Response(JSON.stringify(j, null, 2), { headers: { 'Content-Type': 'application/json' } });
+    }
+
+    // Уведомления об оплате от Prodamus → Supabase (orders) + сообщение админу.
+    if (request.method === 'POST' && url.pathname === '/prodamus') {
+      return handleProdamus(request, env, (p) => ctx.waitUntil(p));
     }
 
     // Telegram webhook.
